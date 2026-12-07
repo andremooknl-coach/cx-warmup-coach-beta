@@ -75,6 +75,8 @@ try{
  assert.deepEqual(await page.evaluate('result.blocks.map(({sec,rpe,lo,hi,desc})=>[sec,rpe,lo,hi,desc])'),await page.evaluate('LIBRARY.find(p=>p.id==="WU40").blocks.map(({sec,rpe,lo,hi,desc})=>[sec,rpe,lo,hi,desc])'));
 
  assert.ok(await page.locator('.execution-card').isVisible());
+ assert.match(await page.evaluate(()=>compactAttention({manualRef:true,warnings:['Testwaarschuwing'],recipeStatus:'adapted'})),/Testwaarschuwing/);
+ assert.match(await page.evaluate(()=>compactAttention({manualRef:false,review:['Testadvies']})),/Testadvies/);
  assert.equal(await page.locator('.ride-step').count(),await page.evaluate('result.blocks.length'));
  assert.equal(await page.locator('.coach-tip').count(),1);
  assert.equal(await page.locator('.coach-tip').getAttribute('data-tip'),'training');

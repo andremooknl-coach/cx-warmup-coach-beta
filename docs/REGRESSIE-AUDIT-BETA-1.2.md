@@ -16,3 +16,5 @@ Bronnen: GitHub productieversies 3.4 (ace5fb985c8e), 4.0 (a6ae73824fb2), 4.1 (01
 - Handmatige extra opbouw bij kou (3/5 min) en thermische gereedheid: oude UI bestaat nog als niet-actieve code; actuele engine heeft een andere koudelogica. Apart ontwerpen/testen.
 - Geen claim dat een werkelijke timer of kleurthema in de beschikbare gepubliceerde bronversies aanwezig was; oudere lokale prototypes niet integraal vergeleken.
 - Praktijktest van alle teksten met jeugdrenners zonder sensoren, liefst zonder hulp van de trainer.
+
+Compacte modus: bestaande waarschuwingen/aandachtspunten en een gewijzigde geteste combinatie blijven zichtbaar. De rekenengine is niet gewijzigd.
