@@ -112,7 +112,7 @@ try{
  await ux.locator('nav [data-act=home]').click();await ux.locator('main [data-act=workout]').click();assert.equal(await ux.evaluate('JSON.stringify(result.blocks)'),blocks);
  await ux.locator('nav [data-act=profile]').click();
  for(const width of [320,360,390,430,768]){await ux.setViewportSize({width,height:844});assert.ok(await ux.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Profile width '+width)}
- await ux.evaluate(k=>localStorage.setItem(k,savedBefore),key);
+ await ux.evaluate(({key,saved})=>localStorage.setItem(key,saved),{key,saved});
  await ux.close();console.log('PASS profile back/forward/jump/skip, multiple open groups, exact answers, single FTP/age/experience fields, tested filters, race order, RPE return and home resume');
 
  await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.match(await page.locator('main h1').innerText(),/Long Time Trial/);assert.equal(await page.locator('[data-choose-protocol]').count(),3);
