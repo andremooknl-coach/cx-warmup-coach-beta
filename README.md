@@ -1,6 +1,6 @@
 # Warm-up Coach – Bèta
 
-Afzonderlijke testomgeving, versie 6.0 Beta 1.8, gebaseerd op Alpha 4.1. Niet de productieapp.
+Afzonderlijke testomgeving, versie 6.0 Beta 1.9, gebaseerd op Alpha 4.1. Niet de productieapp.
 
 - GitHub Pages: main, / (root).
 - Eigen manifest-ID en serviceworker-scope door de aparte repository-URL.
@@ -26,3 +26,7 @@ Gebruik richtinggevende, concrete taal in alle schermen. De app bepaalt het pers
 ## UI Beta 1.8
 
 De RPE-gids, grafiek en uitvoeringsblokken delen dezelfde kleurindeling. Profielillustraties zijn inline SVG en werken zonder externe assets. Windrichting is bij individuele disciplines geen rekenparameter; expliciete startbelasting en waaierverwachting bepalen de relevante koersvoorbereiding.
+
+## UI Beta 1.9
+
+Schrijf als wielertrainer: leg uit wat de renner doet en waarom. Gebruik één hoofdtitel, concrete profielinformatie en uitvoeringsinstructies. Horizontale touch-navigatie volgt de fysieke tabvolgorde: vinger naar rechts gaat naar het tabblad links, vinger naar links naar het tabblad rechts. Geen wrap, subpagina’s blijven via hun eigen navigatie toegankelijk, interactieve elementen en systeemranden zijn uitgesloten.
