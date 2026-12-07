@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Warm-up Coach – Bèta",
   "short_name": "AM WU Bèta",
-  "description": "Bèta-testomgeving voor wedstrijdwielrenners. Test nieuwe warming-ups eerst in training.",
+  "description": "Persoonlijke warming-up voor wedstrijdwielrenners, afgestemd op profiel, wedstrijd en omstandigheden.",
   "lang": "nl",
   "start_url": "./",
   "scope": "./",
