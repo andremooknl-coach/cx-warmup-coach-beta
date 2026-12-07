@@ -1,0 +1,70 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+const root=fileURLToPath(new URL('../',import.meta.url));
+const betaPath='/cx-warmup-coach-beta/',prodPath='/cx-warmup-coach/';
+const oldKey='cxWarmupCoach.preference.v5', key='cxWarmupCoach.beta.preference';
+const profile={a:[['B'],['B'],['B'],['A'],['B'],['D']],ftp:'280',ageGroup:'adult',experience:'regular',favorite:'WU02',testedIds:['WU27'],respTempo:'unknown'};
+const profileRaw=JSON.stringify(profile);
+const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png'};
+let revision=1;
+const server=createServer(async(req,res)=>{
+ try{
+ const u=new URL(req.url,'http://localhost');
+ if(u.pathname===prodPath){res.setHeader('content-type','text/html');return res.end('<!doctype html><title>Production fixture</title><h1>Production fixture</h1>');}
+ if(!u.pathname.startsWith(betaPath)){res.statusCode=404;return res.end();}
+ const relative=u.pathname.slice(betaPath.length)||'index.html';
+ if(!/^[a-zA-Z0-9_.-]+$/.test(relative)){res.statusCode=404;return res.end();}
+ let data=await readFile(path.join(root,relative));
+ if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.0-beta1-pwa1','6.0-beta1-pwa2-test'));
+ if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.0 BETA 1</div>','6.0 BETA 1 UPDATE TEST</div>'));
+ res.setHeader('content-type',mime[path.extname(relative)]||'application/octet-stream');res.setHeader('cache-control','no-store');res.end(data);
+ }catch{res.statusCode=404;res.end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin=`http://127.0.0.1:${server.address().port}`, beta=origin+betaPath, prod=origin+prodPath;
+let b,ctx;
+try{
+ b=await chromium.launch({headless:true,args:['--no-sandbox']});
+ ctx=await b.newContext({viewport:{width:390,height:844},permissions:['clipboard-read','clipboard-write']});
+ const page=await ctx.newPage(), errors=[];page.on('pageerror',e=>errors.push(String(e)));page.on('dialog',d=>d.accept());
+ await page.goto(prod);const prodCache='cx-warmup:'+prod+':5.01-pwa1';
+ await page.evaluate(async({oldKey,profileRaw,prodCache})=>{localStorage.setItem(oldKey,profileRaw);const c=await caches.open(prodCache);await c.put(location.href,new Response('production sentinel'));},{oldKey,profileRaw,prodCache});
+ await page.goto(beta);await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+ assert.equal(await page.locator('.version').innerText(),'6.0 BETA 1');
+ assert.equal(await page.evaluate('P.ftp'),'');
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
+ const manifest=await page.evaluate(async()=>await (await fetch('./manifest.json')).json());
+ assert.equal(new URL(manifest.id,beta).href,beta);assert.notEqual(new URL(manifest.id,beta).href,prod);
+ assert.equal(await page.evaluate(async()=> (await navigator.serviceWorker.getRegistration()).scope),beta);
+ console.log('PASS distinct PWA identity, scoped service worker and no implicit production-profile import');
+ await page.locator('nav [data-act=profile]').click();
+ await page.locator('#file').setInputFiles({name:'synthetic-production-profile.json',mimeType:'application/json',buffer:Buffer.from(profileRaw)});
+ await page.waitForFunction('P.ftp==="280"');
+ assert.equal(await page.evaluate('P.favorite'),'WU02');assert.deepEqual(await page.evaluate('P.testedIds'),['WU27']);
+ await page.locator('.quick-card [data-key=ftp]').fill('275');await page.locator('.quick-card [data-key=ftp]').dispatchEvent('change');
+ const saved=await page.evaluate(k=>localStorage.getItem(k),key);assert.equal(JSON.parse(saved).ftp,'275');assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
+ console.log('PASS explicit profile import and beta-only changes');
+ await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.match(await page.locator('main h1').innerText(),/Long Time Trial/);assert.equal(await page.locator('[data-choose-protocol]').count(),3);
+ await page.locator('[data-share-protocol=WU40]').click();await page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes('?wu=WU40'));
+ assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Opdracht: test het originele protocol/);
+ await page.locator('[data-protocol-mode=training]').click();await page.locator('[data-act=calculate]').click();assert.equal(await page.evaluate('result.total'),1500);assert.equal(await page.evaluate('result.manualMode'),'training');
+ assert.deepEqual(await page.evaluate('result.blocks.map(({sec,rpe,lo,hi,desc})=>[sec,rpe,lo,hi,desc])'),await page.evaluate('LIBRARY.find(p=>p.id==="WU40").blocks.map(({sec,rpe,lo,hi,desc})=>[sec,rpe,lo,hi,desc])'));
+ console.log('PASS coach link, real clipboard, original WU40 training protocol');
+ await page.locator('nav [data-act=home]').click();await page.locator('.andre-home-avatar').waitFor();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar').naturalWidth>0);
+ const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.0-beta1-pwa1'));
+ revision=2;await page.evaluate(async()=>{let r=await navigator.serviceWorker.getRegistration();await r.update();});
+ await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.0-beta1-pwa2-test')&&!k.includes(prefix+'6.0-beta1-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
+ await page.reload();assert.match(await page.locator('.version').innerText(),/UPDATE TEST/);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
+ assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
+ console.log('PASS real service worker update, beta profile retained, production cache and profile retained');
+ await ctx.setOffline(true);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
+ for(const n of ['Coach_Andre_Home_Armen_Over_Elkaar.png','Coach_Andre_Coachtip_Open_Hand.png','Coach_Andre_Feedback_Duim_Omhoog.png','am-wu-192.png','am-wu-512.png','am-wu-maskable-512.png','am-wu-apple-touch.png'])assert.ok(await page.evaluate(async n=>{let r=await fetch(n);return r.ok&&(await r.blob()).size>0;},n),n);
+ await page.locator('nav [data-act=home]').click();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar')?.naturalWidth>0);
+ assert.deepEqual(errors,[]);
+ console.log('PASS offline restart and offline coach deep link, all avatars and icons, no JS errors');
+}finally{await ctx?.close();await b?.close();server.close();}

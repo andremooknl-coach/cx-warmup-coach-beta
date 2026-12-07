@@ -1,2 +1,16 @@
-# cx-warmup-coach-beta
-Warm-up Coach – Beta testing environment
+# Warm-up Coach – Bèta
+
+Afzonderlijke testomgeving, versie 6.0 Beta 1, gebaseerd op Alpha 4.1. Niet de productieapp.
+
+- GitHub Pages: main, / (root).
+- Eigen manifest-ID en serviceworker-scope door de aparte repository-URL.
+- Eigen browserprofielsleutel `cxWarmupCoach.beta.preference`. Geen automatische productie-import. Exporteer in productie en importeer hier via Mijn profiel.
+- Coachlinks: `?wu=WU40` opent het protocol; geen persoonsgegevens in de link.
+- Protocollen en rekenengine zijn ongewijzigd ten opzichte van Alpha 4.1. De nieuwe doseringen zijn nog niet in de wedstrijdpraktijk gevalideerd.
+- Geen centrale opslag of automatische verzending van evaluaties.
+
+## Tests
+
+`node --test source/alpha3/classifier.test.mjs source/alpha3/engine.test.mjs source/alpha3/alpha3.test.mjs source/alpha3/alpha41.test.mjs pwa-cache.test.mjs`
+
+De workflow test daarnaast PWA-installatie, opslagisolatie, offline navigatie en coachlinks in Chromium. Een fysieke Android/iOS-acceptatietest blijft nodig.
