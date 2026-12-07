@@ -19,8 +19,8 @@ const server=createServer(async(req,res)=>{
  const relative=u.pathname.slice(betaPath.length)||'index.html';
  if(!/^[a-zA-Z0-9_.-]+$/.test(relative)){res.statusCode=404;return res.end();}
  let data=await readFile(path.join(root,relative));
- if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.0-beta1.1-pwa1','6.0-beta1.1-pwa2-test'));
- if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.0 BETA 1.1</div>','6.0 BETA 1.1 UPDATE TEST</div>'));
+ if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.0-beta1.2-pwa1','6.0-beta1.2-pwa2-test'));
+ if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.0 BETA 1.2</div>','6.0 BETA 1.2 UPDATE TEST</div>'));
  res.setHeader('content-type',mime[path.extname(relative)]||'application/octet-stream');res.setHeader('cache-control','no-store');res.end(data);
  }catch{res.statusCode=404;res.end();}
 });
@@ -34,7 +34,7 @@ try{
  await page.goto(prod);const prodCache='cx-warmup:'+prod+':5.01-pwa1';
  await page.evaluate(async({oldKey,profileRaw,prodCache})=>{localStorage.setItem(oldKey,profileRaw);const c=await caches.open(prodCache);await c.put(location.href,new Response('production sentinel'));},{oldKey,profileRaw,prodCache});
  await page.goto(beta);await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
- assert.equal(await page.locator('.version').innerText(),'6.0 BETA 1.1');
+ assert.equal(await page.locator('.version').innerText(),'6.0 BETA 1.2');
  assert.equal(await page.evaluate('P.ftp'),'');
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
@@ -51,6 +51,16 @@ try{
  for(const width of [320,360,390,430,768]){await page.setViewportSize({width,height:844});assert.ok(await page.locator('.rpe-reference').evaluate(el=>el.scrollWidth<=el.clientWidth+1),'RPE width '+width);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Page width '+width);}
  await page.setViewportSize({width:390,height:844});
  console.log('PASS restored 10 RPE levels, talk and duration guidance; no overflow at five widths');
+
+ await page.goto(beta+'?wu=WU25');
+ assert.equal(await page.locator('.ride-step').count(),await page.evaluate('LIBRARY.find(p=>p.id==="WU25").blocks.length'));
+ assert.match(await page.locator('.ride-steps').innerText(),/Trapfrequentie/);
+ assert.doesNotMatch(await page.locator('.ride-steps').innerText(),/% FTP/);
+ assert.match(await page.locator('.ride-steps').innerText(),/RPE/);
+ await page.locator('nav [data-act=more]').click();
+ assert.equal(await page.evaluate('COACH_TIPS.length'),20);
+ assert.equal(await page.evaluate('new Set(COACH_TIPS.map(t=>t[0])).size'),20);
+ console.log('PASS readable blocks without FTP, cadence restored, 20 contextual coach tips');
  await page.locator('nav [data-act=profile]').click();
  await page.locator('#file').setInputFiles({name:'synthetic-production-profile.json',mimeType:'application/json',buffer:Buffer.from(profileRaw)});
  await page.waitForFunction('P.ftp==="280"');
@@ -63,11 +73,30 @@ try{
  assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Opdracht: test het originele protocol/);
  await page.locator('[data-protocol-mode=training]').click();await page.locator('[data-act=calculate]').click();assert.equal(await page.evaluate('result.total'),1500);assert.equal(await page.evaluate('result.manualMode'),'training');
  assert.deepEqual(await page.evaluate('result.blocks.map(({sec,rpe,lo,hi,desc})=>[sec,rpe,lo,hi,desc])'),await page.evaluate('LIBRARY.find(p=>p.id==="WU40").blocks.map(({sec,rpe,lo,hi,desc})=>[sec,rpe,lo,hi,desc])'));
+
+ assert.ok(await page.locator('.execution-card').isVisible());
+ assert.equal(await page.locator('.ride-step').count(),await page.evaluate('result.blocks.length'));
+ assert.equal(await page.locator('.coach-tip').count(),1);
+ assert.equal(await page.locator('.coach-tip').getAttribute('data-tip'),'training');
+ await page.locator('[data-workout-view=expanded]').click();
+ assert.ok(await page.getByRole('heading',{name:'Waarom deze warming-up?'}).isVisible());
+ await page.locator('[data-workout-view=compact]').click();
+ assert.equal(await page.getByRole('heading',{name:'Waarom deze warming-up?'}).count(),0);
+ assert.ok(await page.getByRole('heading',{name:'Na de warming-up'}).isVisible());
+ await page.evaluate(()=>{D.raceTime='13:00';D.call='12:53';D.transfer='2';render()});
+ assert.ok(await page.locator('[data-act=copyplan]').isVisible());
+ await page.locator('[data-act=copyplan]').click();
+ await page.waitForFunction(async()=> (await navigator.clipboard.readText()).includes('Begin warming-up:'));
+ assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/Oproeptijd: 12:53/);
+ assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/12:\d\d/);
+ for(const width of [320,360,390,430,768]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Execution width '+width);}
+ await page.setViewportSize({width:390,height:844});
+ console.log('PASS compact/expanded execution, context tip, real clipboard clock plan, five widths');
  console.log('PASS coach link, real clipboard, original WU40 training protocol');
  await page.locator('nav [data-act=home]').click();await page.locator('.andre-home-avatar').waitFor();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar').naturalWidth>0);
- const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.0-beta1.1-pwa1'));
+ const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.0-beta1.2-pwa1'));
  revision=2;await page.evaluate(async()=>{let r=await navigator.serviceWorker.getRegistration();await r.update();});
- await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.0-beta1.1-pwa2-test')&&!k.includes(prefix+'6.0-beta1.1-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
+ await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.0-beta1.2-pwa2-test')&&!k.includes(prefix+'6.0-beta1.2-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
  await page.reload();assert.match(await page.locator('.version').innerText(),/UPDATE TEST/);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
  console.log('PASS real service worker update, beta profile retained, production cache and profile retained');
