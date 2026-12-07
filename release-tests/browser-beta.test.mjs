@@ -19,8 +19,8 @@ const server=createServer(async(req,res)=>{
  const relative=u.pathname.slice(betaPath.length)||'index.html';
  if(!/^[a-zA-Z0-9_.-]+$/.test(relative)){res.statusCode=404;return res.end();}
  let data=await readFile(path.join(root,relative));
- if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.0-beta1.3-pwa1','6.0-beta1.3-pwa2-test'));
- if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.0 BETA 1.3</div>','6.0 BETA 1.3 UPDATE TEST</div>'));
+ if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.0-beta1.4-pwa1','6.0-beta1.4-pwa2-test'));
+ if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.0 BETA 1.4</div>','6.0 BETA 1.4 UPDATE TEST</div>'));
  res.setHeader('content-type',mime[path.extname(relative)]||'application/octet-stream');res.setHeader('cache-control','no-store');res.end(data);
  }catch{res.statusCode=404;res.end();}
 });
@@ -34,7 +34,7 @@ try{
  await page.goto(prod);const prodCache='cx-warmup:'+prod+':5.01-pwa1';
  await page.evaluate(async({oldKey,profileRaw,prodCache})=>{localStorage.setItem(oldKey,profileRaw);const c=await caches.open(prodCache);await c.put(location.href,new Response('production sentinel'));},{oldKey,profileRaw,prodCache});
  await page.goto(beta);await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
- assert.equal(await page.locator('.version').innerText(),'6.0 BETA 1.3');
+ assert.equal(await page.locator('.version').innerText(),'6.0 BETA 1.4');
  assert.equal(await page.evaluate('P.ftp'),'');
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
@@ -109,10 +109,62 @@ try{
  await page.setViewportSize({width:390,height:844});
  console.log('PASS compact/expanded execution, context tip, real clipboard clock plan, five widths');
  console.log('PASS coach link, real clipboard, original WU40 training protocol');
+
+ const pp=await ctx.newPage();pp.on('pageerror',e=>errors.push(String(e)));pp.on('dialog',d=>d.accept());
+ await pp.goto(beta);
+ const initial=await pp.evaluate(()=>JSON.parse(JSON.stringify(P)));
+ await pp.evaluate(()=>{P.testedIds=[];P.favorite='WU40';P.practiceHistory={};P.trialHistory={};D=newDay();nav('race')});
+ assert.equal(await pp.locator('[data-preparation=practice]').count(),0);
+ assert.equal(await pp.locator('[data-preparation=profile]').count(),1);
+ assert.equal(await pp.locator('[data-preparation=library]').count(),1);
+ await pp.evaluate(()=>{P.testedIds=['WU40','WU39','WU36'];P.a=[['B'],['B'],['A'],['A'],['A'],['A']];P.experience='regular';P.ageGroup='adult';P.respTempo='unknown';D=newDay();D.race='tt';D.duration='45';D.opening='steady';D.available='40';render()});
+ assert.equal(await pp.locator('[data-preparation=practice]').count(),1);
+ await pp.locator('[data-preparation=practice]').click();
+ await pp.locator('[data-act=calculate]').click();
+ assert.deepEqual(await pp.locator('[data-practice-use]').evaluateAll(els=>els.map(e=>e.dataset.practiceUse)),['WU40']);
+ await pp.locator('[data-practice-use=WU40]').click();
+ assert.equal(await pp.evaluate('result.practice'),true);
+ assert.equal(await pp.evaluate('result.total'),1500);
+ assert.deepEqual(await pp.evaluate('result.blocks.map(({sec,rpe,lo,hi,desc})=>[sec,rpe,lo,hi,desc])'),await pp.evaluate('LIBRARY.find(p=>p.id==="WU40").blocks.map(({sec,rpe,lo,hi,desc})=>[sec,rpe,lo,hi,desc])'));
+ await pp.locator('nav [data-act=race]').click();
+ await pp.evaluate(()=>{D.available='15';changed();render()});
+ await pp.locator('[data-act=calculate]').click();
+ assert.equal(await pp.locator('[data-practice-use]').count(),0);
+ assert.ok(await pp.locator('[data-act=practicefallback]').isVisible());
+ assert.equal(await pp.evaluate('result'),null);
+ await pp.locator('[data-act=practicefallback]').click();
+ assert.equal(await pp.evaluate('!!result&&!result.practice'),true);
+ await pp.evaluate(()=>{D.available='40';D.race='tt';D.duration='45';D.day='ill';preparationMode='practice';changed();nav('race')});
+ await pp.locator('[data-act=calculate]').click();
+ assert.equal(await pp.locator('[data-practice-use]').count(),0);
+ await pp.evaluate(()=>{D.day='normal';P.respTempo='negative';changed();render()});
+ await pp.locator('[data-act=calculate]').click();
+ assert.equal(await pp.locator('[data-practice-use]').count(),0);
+ await pp.evaluate(()=>{P.respTempo='unknown';D.race='loop';D.opening='easy';D.hardAfter='20';D.neutralMin='0';D.wind='calm';D.echelon='unlikely';changed();render()});
+ await pp.locator('[data-act=calculate]').click();
+ assert.deepEqual(await pp.locator('[data-practice-use]').evaluateAll(els=>els.map(e=>e.dataset.practiceUse)),['WU36']);
+ await pp.evaluate(()=>{D.opening='fast';D.hardAfter='0';D.wind='cross';D.exposure='open';D.echelon='likely';changed();render()});
+ await pp.locator('[data-act=calculate]').click();
+ assert.equal(await pp.locator('[data-practice-use]').count(),0);
+ await pp.evaluate(()=>{P.testedIds=['WU40'];D=newDay();D.race='tt';D.duration='45';D.opening='steady';D.available='40';preparationMode='practice';changed();render()});
+ for(const width of [320,360,390,430,768]){await pp.setViewportSize({width,height:844});assert.ok(await pp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Route width '+width)}
+ await pp.locator('[data-act=calculate]').click();await pp.locator('[data-practice-use=WU40]').click();
+ await pp.locator('[data-act=evaluation]').click();
+ await pp.evaluate(()=>{evaluation.answers=['Ja, alle blokken','Goed warm','Fris en scherp','Licht en krachtig','Hard maar in controle','Vanaf de start'];evaluation.again='yes';evaluation.coach='yes';render()});
+ await pp.locator('[data-act=recordtrial]').click();
+ assert.equal(await pp.evaluate('P.practiceHistory.WU40.length'),1);
+ assert.equal(await pp.evaluate('P.practiceHistory.WU40[0].discipline'),'tt');
+ assert.equal(await pp.evaluate('P.practiceHistory.WU40[0].coach'),'yes');
+ await pp.evaluate(()=>{let copy=cleanProfile(JSON.parse(JSON.stringify(P)));if(copy.practiceHistory.WU40.length!==1)throw Error('Practice record lost on import');P.testedIds=[];changed();nav('race')});
+ assert.equal(await pp.locator('[data-preparation=practice]').count(),0);
+ await pp.evaluate(initial=>{P=initial;save()},initial);
+ await pp.close();
+ console.log('PASS practice route hidden without confirmed test, exact tested match, no silent fallback, time/safety/response/opening controls, evaluation records and five widths');
+
  await page.locator('nav [data-act=home]').click();await page.locator('.andre-home-avatar').waitFor();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar').naturalWidth>0);
- const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.0-beta1.3-pwa1'));
+ const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.0-beta1.4-pwa1'));
  revision=2;await page.evaluate(async()=>{let r=await navigator.serviceWorker.getRegistration();await r.update();});
- await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.0-beta1.3-pwa2-test')&&!k.includes(prefix+'6.0-beta1.3-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
+ await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.0-beta1.4-pwa2-test')&&!k.includes(prefix+'6.0-beta1.4-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
  await page.reload();assert.match(await page.locator('.version').innerText(),/UPDATE TEST/);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
  console.log('PASS real service worker update, beta profile retained, production cache and profile retained');
