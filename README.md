@@ -1,6 +1,6 @@
 # Warm-up Coach – Bèta
 
-Afzonderlijke testomgeving, versie 6.0 Beta 1, gebaseerd op Alpha 4.1. Niet de productieapp.
+Afzonderlijke testomgeving, versie 6.0 Beta 1.6, gebaseerd op Alpha 4.1. Niet de productieapp.
 
 - GitHub Pages: main, / (root).
 - Eigen manifest-ID en serviceworker-scope door de aparte repository-URL.
@@ -14,3 +14,7 @@ Afzonderlijke testomgeving, versie 6.0 Beta 1, gebaseerd op Alpha 4.1. Niet de p
 `node --test source/alpha3/classifier.test.mjs source/alpha3/engine.test.mjs source/alpha3/alpha3.test.mjs source/alpha3/alpha41.test.mjs pwa-cache.test.mjs`
 
 De workflow test daarnaast PWA-installatie, opslagisolatie, offline navigatie en coachlinks in Chromium. Een fysieke Android/iOS-acceptatietest blijft nodig.
+
+## Versiehistorie
+
+De pagina **Meer → Wat is nieuw?** bevat de versiehistorie vanaf Beta 1. Voeg bij iedere nieuwe release bovenaan `RELEASE_HISTORY` in `index.html` een versie, datum en begrijpelijke wijzigingen toe. Werk ook de zichtbare versienummers, de PWA-cacheversie en de regressietests bij. De weergavevoorkeur wordt apart lokaal opgeslagen in `cxWarmupCoach.beta.workoutView`; de profielopslag blijft ongewijzigd.
