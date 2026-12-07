@@ -1,6 +1,6 @@
 # Warm-up Coach – Bèta
 
-Afzonderlijke testomgeving, versie 6.0 Beta 1.7, gebaseerd op Alpha 4.1. Niet de productieapp.
+Afzonderlijke testomgeving, versie 6.0 Beta 1.8, gebaseerd op Alpha 4.1. Niet de productieapp.
 
 - GitHub Pages: main, / (root).
 - Eigen manifest-ID en serviceworker-scope door de aparte repository-URL.
@@ -22,3 +22,7 @@ De pagina **Meer → Wat is nieuw?** bevat de versiehistorie vanaf Beta 1. Voeg 
 ## Taal en coaching
 
 Gebruik richtinggevende, concrete taal in alle schermen. De app bepaalt het persoonlijke warming-upadvies op basis van profiel, wedstrijd en omstandigheden. De persoonlijke evaluatie verfijnt de afstemming. Vermijd ontwikkelterminologie (zoals concept of nog niet gevalideerd) in rennersgerichte teksten. Houd technische validatiestatus intern correct en behoud de bestaande veiligheids-, herstel- en geschiktheidscontroles.
+
+## UI Beta 1.8
+
+De RPE-gids, grafiek en uitvoeringsblokken delen dezelfde kleurindeling. Profielillustraties zijn inline SVG en werken zonder externe assets. Windrichting is bij individuele disciplines geen rekenparameter; expliciete startbelasting en waaierverwachting bepalen de relevante koersvoorbereiding.

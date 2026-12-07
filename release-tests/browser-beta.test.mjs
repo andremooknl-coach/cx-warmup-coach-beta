@@ -19,8 +19,8 @@ const server=createServer(async(req,res)=>{
  const relative=u.pathname.slice(betaPath.length)||'index.html';
  if(!/^[a-zA-Z0-9_.-]+$/.test(relative)){res.statusCode=404;return res.end();}
  let data=await readFile(path.join(root,relative));
- if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.0-beta1.7-pwa1','6.0-beta1.7-pwa2-test'));
- if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.0 BETA 1.7</div>','6.0 BETA 1.7 UPDATE TEST</div>'));
+ if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.0-beta1.8-pwa1','6.0-beta1.8-pwa2-test'));
+ if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.0 BETA 1.8</div>','6.0 BETA 1.8 UPDATE TEST</div>'));
  res.setHeader('content-type',mime[path.extname(relative)]||'application/octet-stream');res.setHeader('cache-control','no-store');res.end(data);
  }catch{res.statusCode=404;res.end();}
 });
@@ -34,7 +34,7 @@ try{
  await page.goto(prod);const prodCache='cx-warmup:'+prod+':5.01-pwa1';
  await page.evaluate(async({oldKey,profileRaw,prodCache})=>{localStorage.setItem(oldKey,profileRaw);const c=await caches.open(prodCache);await c.put(location.href,new Response('production sentinel'));},{oldKey,profileRaw,prodCache});
  await page.goto(beta);await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
- assert.equal(await page.locator('.version').innerText(),'6.0 BETA 1.7');
+ assert.equal(await page.locator('.version').innerText(),'6.0 BETA 1.8');
  assert.equal(await page.evaluate('P.ftp'),'');
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
@@ -45,11 +45,13 @@ try{
 
  await page.locator('nav [data-act=more]').click();
  await page.locator('[data-act=whatsnew]').click();
- assert.equal(await page.locator('.release-card').count(),8);
- assert.match(await page.locator('.release-card').first().innerText(),/6\.0 Beta 1\.7/);
+ assert.equal(await page.locator('.release-card').count(),9);
+ assert.match(await page.locator('.release-card').first().innerText(),/6\.0 Beta 1\.8/);
  assert.match(await page.locator('.release-card').last().innerText(),/6\.0 Beta 1/);
  await page.locator('main [data-act=more]').click();
  assert.equal(await page.locator('.rpe-reference tbody tr').count(),10);
+ assert.equal(await page.locator('.rpe-tinted').count(),10);
+ assert.equal(await page.locator('.rpe-tinted').nth(8).evaluate(el=>el.style.getPropertyValue('--effort-color')),'#b84541');
  assert.match(await page.locator('.rpe-reference tbody tr').nth(6).innerText(),/Enkele woorden/);
  assert.match(await page.locator('.rpe-reference tbody tr').nth(6).innerText(),/20–40 min/);
  assert.match(await page.locator('.rpe-guide').innerText(),/geen trainingsdoelen of vaste grenzen/);
@@ -93,6 +95,8 @@ try{
 
  const ux=await ctx.newPage();ux.on('pageerror',e=>errors.push(String(e)));ux.on('dialog',d=>d.accept());await ux.goto(beta);await ux.locator('nav [data-act=profile]').click();
  const savedBefore=await ux.evaluate(()=>JSON.stringify(P));
+ assert.equal(await ux.locator('.rider-art').count(),1);
+ assert.equal(await ux.evaluate(()=>new Set(['WU01','WU02','WU03','WU04','WU05','WU06','WU17'].map(profileArt)).size),7);
  await ux.locator('[data-group=base]').click();await ux.locator('[data-question-jump="5"]').click();
  assert.ok(await ux.locator('[data-q="5"][value="D"]').isChecked());
  await ux.locator('[data-prev="5"]').click();assert.ok(await ux.locator('[data-q="4"][value="B"]').isChecked());
@@ -113,8 +117,19 @@ try{
  await ux.locator('#library-discipline').selectOption('tt');assert.ok(await ux.locator('[data-library]').count()>0);assert.ok(await ux.locator('[data-library=WU40]').isVisible());
  await ux.locator('[data-act=resetfilters]').click();assert.equal(await ux.locator('[data-library]').count(),42);
  await ux.locator('nav [data-act=race]').click();const headings=await ux.locator('.stephead h2').allTextContents();assert.equal(headings[0],'Welke wedstrijd rijd je?');assert.equal(headings[1],'Hoeveel tijd heb je?');
+ assert.equal(await ux.locator('[data-key=wind]').count(),0);
+ await ux.locator('[data-day=mode][data-value=auto]').click();
+ assert.match(await ux.locator('.time-mode').innerText(),/Bereken mijn warm-up op basis van starttijd/);
+ assert.ok(await ux.locator('[data-key=raceTime]').isVisible());assert.ok(await ux.locator('[data-key=earliest]').isVisible());
+ await ux.locator('[data-day=mode][data-value=manual]').click();
+ assert.ok(!(await ux.locator('[data-key=raceTime]').isVisible()));
+ await ux.locator('[data-day=race][data-value=road]').click();assert.ok(await ux.locator('[data-key=wind]').isVisible());
+ await ux.locator('[data-day=race][data-value=crit]').click();assert.ok(!(await ux.locator('[data-key=wind]').isVisible()));await ux.locator('#criterion-wind summary').click();assert.ok(await ux.locator('[data-key=wind]').isVisible());
+ await ux.locator('[data-day=race][data-value=tt]').click();assert.equal(await ux.locator('[data-key=wind]').count(),0);
  await ux.evaluate(()=>{D.race='tt';D.duration='45';D.available='40';D.opening='steady';changed();render()});
  await ux.locator('[data-act=calculate]').click();assert.ok(await ux.locator('.execution-card').isVisible());
+ assert.equal(await ux.locator('.effort-tinted').count(),await ux.evaluate('result.blocks.length'));
+ assert.ok(await ux.locator('.effort-tinted').first().evaluate(el=>el.style.getPropertyValue('--effort-color').startsWith('#')));
  assert.ok(await ux.evaluate(()=>document.querySelector('.workout-graph').compareDocumentPosition(document.querySelector('.execution-card'))&Node.DOCUMENT_POSITION_FOLLOWING));
  const blocks=await ux.evaluate('JSON.stringify(result.blocks)');await ux.locator('[data-act=rpe]').click();await ux.locator('[data-act=helpback]').click();assert.equal(await ux.evaluate('JSON.stringify(result.blocks)'),blocks);
  await ux.locator('nav [data-act=home]').click();await ux.locator('main [data-act=workout]').click();assert.equal(await ux.evaluate('JSON.stringify(result.blocks)'),blocks);
@@ -213,13 +228,13 @@ try{
  console.log('PASS practice route hidden without confirmed test, exact tested match, no silent fallback, time/safety/response/opening controls, evaluation records and five widths');
 
  await page.locator('nav [data-act=home]').click();await page.locator('.andre-home-avatar').waitFor();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar').naturalWidth>0);
- const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.0-beta1.7-pwa1'));
+ const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.0-beta1.8-pwa1'));
  revision=2;await page.evaluate(async()=>{let r=await navigator.serviceWorker.getRegistration();await r.update();});
- await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.0-beta1.7-pwa2-test')&&!k.includes(prefix+'6.0-beta1.7-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
+ await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.0-beta1.8-pwa2-test')&&!k.includes(prefix+'6.0-beta1.8-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
  await page.reload();assert.match(await page.locator('.version').innerText(),/UPDATE TEST/);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
  console.log('PASS real service worker update, beta profile retained, production cache and profile retained');
- await ctx.setOffline(true);await page.goto(beta);await page.locator('nav [data-act=more]').click();await page.locator('[data-act=whatsnew]').click();assert.equal(await page.locator('.release-card').count(),8);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
+ await ctx.setOffline(true);await page.goto(beta);await page.locator('nav [data-act=more]').click();await page.locator('[data-act=whatsnew]').click();assert.equal(await page.locator('.release-card').count(),9);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
  for(const n of ['Coach_Andre_Home_Armen_Over_Elkaar.png','Coach_Andre_Coachtip_Open_Hand.png','Coach_Andre_Feedback_Duim_Omhoog.png','am-wu-192.png','am-wu-512.png','am-wu-maskable-512.png','am-wu-apple-touch.png'])assert.ok(await page.evaluate(async n=>{let r=await fetch(n);return r.ok&&(await r.blob()).size>0;},n),n);
  await page.locator('nav [data-act=home]').click();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar')?.naturalWidth>0);
  assert.deepEqual(errors,[]);
