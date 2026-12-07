@@ -1,7 +1,7 @@
 name: Validate Warm-up Coach Beta
 on:
   push:
-    branches: ['main', 'release/6.0-beta1', 'release/6.0-beta1.1', 'release/6.0-beta1.2', 'release/6.0-beta1.3', 'release/6.0-beta1.4']
+    branches: ['main', 'release/6.0-beta1', 'release/6.0-beta1.1', 'release/6.0-beta1.2', 'release/6.0-beta1.3', 'release/6.0-beta1.4', 'release/6.0-beta1.5']
   workflow_dispatch:
 permissions:
   contents: read
