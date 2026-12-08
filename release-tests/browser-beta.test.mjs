@@ -9,7 +9,7 @@ const betaPath='/cx-warmup-coach-beta/',prodPath='/cx-warmup-coach/';
 const oldKey='cxWarmupCoach.preference.v5', key='cxWarmupCoach.beta.preference';
 const profile={a:[['B'],['B'],['B'],['A'],['B'],['D']],ftp:'280',ageGroup:'adult',experience:'regular',favorite:'WU02',testedIds:['WU27'],respTempo:'unknown'};
 const profileRaw=JSON.stringify(profile);
-const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png'};
+const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.json':'application/json','.png':'image/png','.jpg':'image/jpeg'};
 let revision=1;
 const server=createServer(async(req,res)=>{
  try{
@@ -19,8 +19,8 @@ const server=createServer(async(req,res)=>{
  const relative=u.pathname.slice(betaPath.length)||'index.html';
  if(!/^[a-zA-Z0-9_.-]+$/.test(relative)){res.statusCode=404;return res.end();}
  let data=await readFile(path.join(root,relative));
- if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.0-beta1.9-pwa1','6.0-beta1.9-pwa2-test'));
- if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.0 BETA 1.9</div>','6.0 BETA 1.9 UPDATE TEST</div>'));
+ if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.0-beta1.10-pwa1','6.0-beta1.10-pwa2-test'));
+ if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.0 BETA 1.10</div>','6.0 BETA 1.10 UPDATE TEST</div>'));
  res.setHeader('content-type',mime[path.extname(relative)]||'application/octet-stream');res.setHeader('cache-control','no-store');res.end(data);
  }catch{res.statusCode=404;res.end();}
 });
@@ -34,7 +34,7 @@ try{
  await page.goto(prod);const prodCache='cx-warmup:'+prod+':5.01-pwa1';
  await page.evaluate(async({oldKey,profileRaw,prodCache})=>{localStorage.setItem(oldKey,profileRaw);const c=await caches.open(prodCache);await c.put(location.href,new Response('production sentinel'));},{oldKey,profileRaw,prodCache});
  await page.goto(beta);await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
- assert.equal(await page.locator('.version').innerText(),'6.0 BETA 1.9');
+ assert.equal(await page.locator('.version').innerText(),'6.0 BETA 1.10');
  assert.equal(await page.evaluate('P.ftp'),'');
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
@@ -45,8 +45,8 @@ try{
 
  await page.locator('nav [data-act=more]').click();
  await page.locator('[data-act=whatsnew]').click();
- assert.equal(await page.locator('.release-card').count(),10);
- assert.match(await page.locator('.release-card').first().innerText(),/6\.0 Beta 1\.9/);
+ assert.equal(await page.locator('.release-card').count(),11);
+ assert.match(await page.locator('.release-card').first().innerText(),/6\.0 Beta 1\.10/);
  assert.match(await page.locator('.release-card').last().innerText(),/6\.0 Beta 1/);
  await page.locator('main [data-act=more]').click();
  assert.equal(await page.locator('.rpe-reference tbody tr').count(),10);
@@ -80,6 +80,11 @@ try{
  for(const id of await page.evaluate('LIBRARY.map(p=>p.id)')){
    await page.goto(beta+'?wu='+id);
    assert.ok(await page.locator('.ride-step').count()>0,id);
+   assert.equal(await page.locator('.library-detail-graph .result-chart').count(),1,id);
+   assert.equal(await page.locator('.result-chart').count(),1,id);
+   assert.ok(await page.evaluate(()=>document.querySelector('.library-detail-graph').compareDocumentPosition(document.querySelector('.library-detail-blocks'))&Node.DOCUMENT_POSITION_FOLLOWING),id);
+   assert.equal(await page.evaluate(()=>document.querySelector('.card.hero').nextElementSibling.classList.contains('library-detail-graph')),true,id);
+   assert.equal(await page.locator('.library-detail-graph rect').count(),await page.evaluate(()=>LIBRARY.find(p=>p.id===libraryId).blocks.length),id);
    assert.doesNotMatch(await page.locator('main').innerText(),/Voorlopige referentiedosering|Kandidaat voor praktijktest|Alpha 3|bevestigde positieve respons/,id);
  }
  assert.match(await page.evaluate(()=>coachLanguage('Je reactie op short is nog onbekend.')),/korte stevige inspanning/);
@@ -119,6 +124,9 @@ try{
 
  assert.equal(await ux.locator('.rider-art').count(),1);
  assert.equal(await ux.evaluate(()=>new Set(['WU01','WU02','WU03','WU04','WU05','WU06','WU17'].map(profileArt)).size),7);
+ assert.equal(await ux.evaluate(()=>new Set(['WU01','WU02','WU03','WU04','WU05','WU06','WU17','climber','tt','unknown'].map(profileArt)).size),10);
+ assert.equal(await ux.evaluate(()=>new Promise((resolve,reject)=>{let i=new Image();i.onload=()=>resolve(i.naturalWidth===1100&&i.naturalHeight===400);i.onerror=reject;i.src='./rider-profiles.jpg'})),true);
+ assert.match(await ux.locator('.rider-portrait').evaluate(el=>getComputedStyle(el).backgroundImage),/rider-profiles\.jpg/);
  await ux.locator('[data-group=base]').click();await ux.locator('[data-question-jump="5"]').click();
  assert.ok(await ux.locator('[data-q="5"][value="D"]').isChecked());
  await ux.locator('[data-prev="5"]').click();assert.ok(await ux.locator('[data-q="4"][value="B"]').isChecked());
@@ -135,7 +143,10 @@ try{
  assert.equal(await ux.locator('#library-status').inputValue(),'tested');assert.deepEqual(await ux.locator('[data-library]').evaluateAll(els=>els.map(e=>e.dataset.library)),['WU27']);
  await ux.locator('[data-act=libraryreturn]').click();assert.equal(await ux.locator('[data-group=base]').getAttribute('aria-expanded'),'true');
  await ux.locator('[data-act=testedlibrary]').click();await ux.locator('[data-act=resetfilters]').click();assert.equal(await ux.locator('[data-library]').count(),42);
- await ux.locator('#library-status').selectOption('untested');assert.equal(await ux.locator('[data-library]').count(),41);
+ assert.equal(await ux.locator('.library-mini-chart').count(),42);
+ assert.equal(await ux.evaluate(()=>[...document.querySelectorAll('#library-list .card')].every(c=>{let p=LIBRARY.find(x=>x.id===c.querySelector('[data-library]').dataset.library);return c.querySelectorAll('.library-mini-chart rect').length===p.blocks.length})),true);
+ assert.doesNotMatch(await ux.locator('main').innerText(),/negen nieuwe schema’s|Nog niet als getest bevestigd/);
+ await ux.locator('#library-status').selectOption('untested');assert.equal(await ux.locator('[data-library]').count(),41);assert.equal(await ux.locator('.library-mini-chart').count(),41);
  await ux.locator('#library-discipline').selectOption('tt');assert.ok(await ux.locator('[data-library]').count()>0);assert.ok(await ux.locator('[data-library=WU40]').isVisible());
  await ux.locator('[data-act=resetfilters]').click();assert.equal(await ux.locator('[data-library]').count(),42);
  await ux.locator('nav [data-act=race]').click();const headings=await ux.locator('.stephead h2').allTextContents();assert.equal(headings[0],'Welke wedstrijd rijd je?');assert.equal(headings[1],'Hoeveel tijd heb je?');
@@ -250,14 +261,14 @@ try{
  console.log('PASS practice route hidden without confirmed test, exact tested match, no silent fallback, time/safety/response/opening controls, evaluation records and five widths');
 
  await page.locator('nav [data-act=home]').click();await page.locator('.andre-home-avatar').waitFor();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar').naturalWidth>0);
- const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.0-beta1.9-pwa1'));
+ const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.0-beta1.10-pwa1'));
  revision=2;await page.evaluate(async()=>{let r=await navigator.serviceWorker.getRegistration();await r.update();});
- await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.0-beta1.9-pwa2-test')&&!k.includes(prefix+'6.0-beta1.9-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
+ await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.0-beta1.10-pwa2-test')&&!k.includes(prefix+'6.0-beta1.10-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
  await page.reload();assert.match(await page.locator('.version').innerText(),/UPDATE TEST/);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
  console.log('PASS real service worker update, beta profile retained, production cache and profile retained');
- await ctx.setOffline(true);await page.goto(beta);await page.locator('nav [data-act=more]').click();await page.locator('[data-act=whatsnew]').click();assert.equal(await page.locator('.release-card').count(),10);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
- for(const n of ['Coach_Andre_Home_Armen_Over_Elkaar.png','Coach_Andre_Coachtip_Open_Hand.png','Coach_Andre_Feedback_Duim_Omhoog.png','am-wu-192.png','am-wu-512.png','am-wu-maskable-512.png','am-wu-apple-touch.png'])assert.ok(await page.evaluate(async n=>{let r=await fetch(n);return r.ok&&(await r.blob()).size>0;},n),n);
+ await ctx.setOffline(true);await page.goto(beta);await page.locator('nav [data-act=more]').click();await page.locator('[data-act=whatsnew]').click();assert.equal(await page.locator('.release-card').count(),11);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
+ for(const n of ['Coach_Andre_Home_Armen_Over_Elkaar.png','Coach_Andre_Coachtip_Open_Hand.png','Coach_Andre_Feedback_Duim_Omhoog.png','am-wu-192.png','am-wu-512.png','am-wu-maskable-512.png','am-wu-apple-touch.png','rider-profiles.jpg'])assert.ok(await page.evaluate(async n=>{let r=await fetch(n);return r.ok&&(await r.blob()).size>0;},n),n);
  await page.locator('nav [data-act=home]').click();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar')?.naturalWidth>0);
  assert.deepEqual(errors,[]);
  console.log('PASS offline restart and offline coach deep link, all avatars and icons, no JS errors');
