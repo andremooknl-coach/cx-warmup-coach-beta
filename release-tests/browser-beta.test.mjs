@@ -19,8 +19,8 @@ const server=createServer(async(req,res)=>{
  const relative=u.pathname.slice(betaPath.length)||'index.html';
  if(!/^[a-zA-Z0-9_.-]+$/.test(relative)){res.statusCode=404;return res.end();}
  let data=await readFile(path.join(root,relative));
- if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.0-beta1.10-pwa1','6.0-beta1.10-pwa2-test'));
- if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.0 BETA 1.10</div>','6.0 BETA 1.10 UPDATE TEST</div>'));
+ if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.1-beta1.0-pwa1','6.1-beta1.0-pwa2-test'));
+ if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.1 BETA 1.0</div>','6.1 BETA 1.0 UPDATE TEST</div>'));
  res.setHeader('content-type',mime[path.extname(relative)]||'application/octet-stream');res.setHeader('cache-control','no-store');res.end(data);
  }catch{res.statusCode=404;res.end();}
 });
@@ -34,7 +34,7 @@ try{
  await page.goto(prod);const prodCache='cx-warmup:'+prod+':5.01-pwa1';
  await page.evaluate(async({oldKey,profileRaw,prodCache})=>{localStorage.setItem(oldKey,profileRaw);const c=await caches.open(prodCache);await c.put(location.href,new Response('production sentinel'));},{oldKey,profileRaw,prodCache});
  await page.goto(beta);await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
- assert.equal(await page.locator('.version').innerText(),'6.0 BETA 1.10');
+ assert.equal(await page.locator('.version').innerText(),'6.1 BETA 1.0');
  assert.equal(await page.evaluate('P.ftp'),'');
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
@@ -45,8 +45,8 @@ try{
 
  await page.locator('nav [data-act=more]').click();
  await page.locator('[data-act=whatsnew]').click();
- assert.equal(await page.locator('.release-card').count(),11);
- assert.match(await page.locator('.release-card').first().innerText(),/6\.0 Beta 1\.10/);
+ assert.equal(await page.locator('.release-card').count(),12);
+ assert.match(await page.locator('.release-card').first().innerText(),/6\.1 Beta 1\.0/);
  assert.match(await page.locator('.release-card').last().innerText(),/6\.0 Beta 1/);
  await page.locator('main [data-act=more]').click();
  assert.equal(await page.locator('.rpe-reference tbody tr').count(),10);
@@ -261,13 +261,34 @@ try{
  console.log('PASS practice route hidden without confirmed test, exact tested match, no silent fallback, time/safety/response/opening controls, evaluation records and five widths');
 
  await page.locator('nav [data-act=home]').click();await page.locator('.andre-home-avatar').waitFor();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar').naturalWidth>0);
- const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.0-beta1.10-pwa1'));
+
+ // Premium UI: tokens, actual animations, no replay on render, reduced motion.
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ await page.locator('nav [data-act=home]').click();
+ assert.equal(await page.locator('nav button.active .nav-marker').count(),1);
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--radius-card').trim()),'18px');
+ await page.locator('nav [data-act=profile]').click();
+ const group=page.locator('[data-group=tech]');
+ if(await group.getAttribute('aria-expanded')==='true')await group.click();
+ await group.click();
+ assert.equal(await group.getAttribute('aria-expanded'),'true');
+ await page.waitForTimeout(300);
+ assert.equal(await page.evaluate(()=>document.querySelector('.groupbody')?.getAnimations().length??0),0);
+ await page.evaluate(()=>render());
+ assert.equal(await page.evaluate(()=>[...document.querySelectorAll('main .groupbody')].some(e=>e.getAnimations().length)),false);
+ await page.emulateMedia({reducedMotion:'reduce'});
+ await page.locator('nav [data-act=home]').click();
+ assert.equal(await page.evaluate(()=>document.getElementById('main').getAnimations({subtree:true}).length),0);
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ console.log('PASS premium design tokens, persistent navigation, no animation replay and reduced motion');
+
+ const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.1-beta1.0-pwa1'));
  revision=2;await page.evaluate(async()=>{let r=await navigator.serviceWorker.getRegistration();await r.update();});
- await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.0-beta1.10-pwa2-test')&&!k.includes(prefix+'6.0-beta1.10-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
+ await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.1-beta1.0-pwa2-test')&&!k.includes(prefix+'6.1-beta1.0-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
  await page.reload();assert.match(await page.locator('.version').innerText(),/UPDATE TEST/);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
  console.log('PASS real service worker update, beta profile retained, production cache and profile retained');
- await ctx.setOffline(true);await page.goto(beta);await page.locator('nav [data-act=more]').click();await page.locator('[data-act=whatsnew]').click();assert.equal(await page.locator('.release-card').count(),11);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
+ await ctx.setOffline(true);await page.goto(beta);await page.locator('nav [data-act=more]').click();await page.locator('[data-act=whatsnew]').click();assert.equal(await page.locator('.release-card').count(),12);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
  for(const n of ['Coach_Andre_Home_Armen_Over_Elkaar.png','Coach_Andre_Coachtip_Open_Hand.png','Coach_Andre_Feedback_Duim_Omhoog.png','am-wu-192.png','am-wu-512.png','am-wu-maskable-512.png','am-wu-apple-touch.png','rider-profiles.jpg'])assert.ok(await page.evaluate(async n=>{let r=await fetch(n);return r.ok&&(await r.blob()).size>0;},n),n);
  await page.locator('nav [data-act=home]').click();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar')?.naturalWidth>0);
  assert.deepEqual(errors,[]);
