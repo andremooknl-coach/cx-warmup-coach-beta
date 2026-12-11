@@ -1,6 +1,6 @@
 # Warm-up Coach – Bèta
 
-Afzonderlijke testomgeving, versie 6.1 Beta 1.0, gebaseerd op Alpha 4.1. Niet de productieapp.
+Afzonderlijke testomgeving, versie 6.1 Beta 1.1, gebaseerd op Alpha 4.1. Niet de productieapp.
 
 - GitHub Pages: main, / (root).
 - Eigen manifest-ID en serviceworker-scope door de aparte repository-URL.
@@ -38,3 +38,7 @@ De tien portretten zijn uitsneden van het door André goedgekeurde ontwerp, opge
 ## 6.1 Beta 1.0 – Premium Experience
 
 Design tokens, consistente hoeken, schaduwen, iconen en getalnotatie. Animaties van 110–260 ms zijn beperkt tot werkelijke navigatie, nieuwe detailkaarten, nieuw advies en geopende profielgroepen; gewone renders blijven rustig. Respecteert `prefers-reduced-motion`. Geen nieuwe afhankelijkheden, geen wijzigingen aan engine/protocollen of lokale opslagsleutels. De productieomgeving is ongewijzigd.
+
+## 6.1 Beta 1.1 – Premium Colour Refinement
+
+Neutrale achtergrond, witte oppervlakken, donkerblauwe hero-kaarten, witte secundaire knoppen en blauw voor actie/selectie. Invoervelden houden voldoende zichtbare omlijning; print gebruikt lichte kaarten. RPE-kleuren, animaties, opslagsleutels en engine blijven ongewijzigd. Nieuwe browsertests controleren berekende kleuren, contrast, print en mobiele breedtes.

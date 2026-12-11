@@ -19,8 +19,8 @@ const server=createServer(async(req,res)=>{
  const relative=u.pathname.slice(betaPath.length)||'index.html';
  if(!/^[a-zA-Z0-9_.-]+$/.test(relative)){res.statusCode=404;return res.end();}
  let data=await readFile(path.join(root,relative));
- if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.1-beta1.0-pwa1','6.1-beta1.0-pwa2-test'));
- if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.1 BETA 1.0</div>','6.1 BETA 1.0 UPDATE TEST</div>'));
+ if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.1-beta1.1-pwa1','6.1-beta1.1-pwa2-test'));
+ if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.1 BETA 1.1</div>','6.1 BETA 1.1 UPDATE TEST</div>'));
  res.setHeader('content-type',mime[path.extname(relative)]||'application/octet-stream');res.setHeader('cache-control','no-store');res.end(data);
  }catch{res.statusCode=404;res.end();}
 });
@@ -34,7 +34,7 @@ try{
  await page.goto(prod);const prodCache='cx-warmup:'+prod+':5.01-pwa1';
  await page.evaluate(async({oldKey,profileRaw,prodCache})=>{localStorage.setItem(oldKey,profileRaw);const c=await caches.open(prodCache);await c.put(location.href,new Response('production sentinel'));},{oldKey,profileRaw,prodCache});
  await page.goto(beta);await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
- assert.equal(await page.locator('.version').innerText(),'6.1 BETA 1.0');
+ assert.equal(await page.locator('.version').innerText(),'6.1 BETA 1.1');
  assert.equal(await page.evaluate('P.ftp'),'');
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
@@ -45,8 +45,8 @@ try{
 
  await page.locator('nav [data-act=more]').click();
  await page.locator('[data-act=whatsnew]').click();
- assert.equal(await page.locator('.release-card').count(),12);
- assert.match(await page.locator('.release-card').first().innerText(),/6\.1 Beta 1\.0/);
+ assert.equal(await page.locator('.release-card').count(),13);
+ assert.match(await page.locator('.release-card').first().innerText(),/6\.1 Beta 1\.1/);
  assert.match(await page.locator('.release-card').last().innerText(),/6\.0 Beta 1/);
  await page.locator('main [data-act=more]').click();
  assert.equal(await page.locator('.rpe-reference tbody tr').count(),10);
@@ -282,13 +282,44 @@ try{
  await page.emulateMedia({reducedMotion:'no-preference'});
  console.log('PASS premium design tokens, persistent navigation, no animation replay and reduced motion');
 
- const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.1-beta1.0-pwa1'));
+
+ // Premium colour roles and computed contrast, including print-safe hero and unchanged effort colours.
+ const colourCheck=async (selector,background,foreground,min=4.5)=>{
+  const el=page.locator(selector).first();
+  const c=await el.evaluate(e=>{let s=getComputedStyle(e);return {bg:s.backgroundColor,fg:s.color};});
+  const rgb=v=>v.match(/[\d.]+/g).slice(0,3).map(Number);
+  const lum=v=>rgb(v).map(n=>n/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4).reduce((a,n,i)=>a+n*[.2126,.7152,.0722][i],0);
+  if(background)assert.equal(c.bg,background,selector+' background');
+  if(foreground)assert.equal(c.fg,foreground,selector+' foreground');
+  if(background&&foreground){let a=lum(background),b=lum(foreground);assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=min,selector+' contrast');}
+ };
+ await page.locator('nav [data-act=home]').click();
+ await colourCheck('.card.hero','rgb(22, 56, 75)','rgb(255, 255, 255)');
+ await colourCheck('.btn.primary','rgb(23, 109, 157)','rgb(255, 255, 255)');
+ await colourCheck('.btn.secondary','rgb(255, 255, 255)','rgb(24, 45, 56)');
+ await colourCheck('nav button.active','rgb(234, 244, 250)','rgb(23, 109, 157)');
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).backgroundColor),'rgb(244, 246, 248)');
+ await page.locator('nav [data-act=profile]').click();
+ assert.equal(await page.locator('.hero .stat .value-unit').first().evaluate(e=>getComputedStyle(e).color),'rgb(189, 212, 227)');
+ await page.emulateMedia({media:'print'});
+ await colourCheck('.card.hero','rgb(255, 255, 255)','rgb(24, 45, 56)');
+ await page.emulateMedia({media:'screen'});
+ await page.locator('nav [data-act=race]').click();
+ assert.equal(await page.locator('.stephead').first().evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(245, 247, 249)');
+ await page.goto(beta+'?wu=WU40');
+ await colourCheck('.card.hero','rgb(22, 56, 75)','rgb(255, 255, 255)');
+ assert.ok(await page.locator('.ride-step').first().evaluate(e=>e.style.getPropertyValue('--effort-color').startsWith('#')));
+ for(const width of [320,360,390,430,768]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Colour detail width '+width);}
+ await page.setViewportSize({width:390,height:844});
+ console.log('PASS premium colour roles, contrast, print, RPE and mobile widths');
+
+ const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.1-beta1.1-pwa1'));
  revision=2;await page.evaluate(async()=>{let r=await navigator.serviceWorker.getRegistration();await r.update();});
- await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.1-beta1.0-pwa2-test')&&!k.includes(prefix+'6.1-beta1.0-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
+ await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.1-beta1.1-pwa2-test')&&!k.includes(prefix+'6.1-beta1.1-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
  await page.reload();assert.match(await page.locator('.version').innerText(),/UPDATE TEST/);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
  console.log('PASS real service worker update, beta profile retained, production cache and profile retained');
- await ctx.setOffline(true);await page.goto(beta);await page.locator('nav [data-act=more]').click();await page.locator('[data-act=whatsnew]').click();assert.equal(await page.locator('.release-card').count(),12);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
+ await ctx.setOffline(true);await page.goto(beta);await page.locator('nav [data-act=more]').click();await page.locator('[data-act=whatsnew]').click();assert.equal(await page.locator('.release-card').count(),13);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
  for(const n of ['Coach_Andre_Home_Armen_Over_Elkaar.png','Coach_Andre_Coachtip_Open_Hand.png','Coach_Andre_Feedback_Duim_Omhoog.png','am-wu-192.png','am-wu-512.png','am-wu-maskable-512.png','am-wu-apple-touch.png','rider-profiles.jpg'])assert.ok(await page.evaluate(async n=>{let r=await fetch(n);return r.ok&&(await r.blob()).size>0;},n),n);
  await page.locator('nav [data-act=home]').click();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar')?.naturalWidth>0);
  assert.deepEqual(errors,[]);
