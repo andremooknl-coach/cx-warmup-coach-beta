@@ -42,3 +42,7 @@ Design tokens, consistente hoeken, schaduwen, iconen en getalnotatie. Animaties 
 ## 6.1 Beta 1.1 – Premium Colour Refinement
 
 Neutrale achtergrond, witte oppervlakken, donkerblauwe hero-kaarten, witte secundaire knoppen en blauw voor actie/selectie. Invoervelden houden voldoende zichtbare omlijning; print gebruikt lichte kaarten. RPE-kleuren, animaties, opslagsleutels en engine blijven ongewijzigd. Nieuwe browsertests controleren berekende kleuren, contrast, print en mobiele breedtes.
+
+## 6.2 Beta 1.0 – Precision Layout
+
+Shared layout spacing of 4/8/16/24/32 px; 48 px minimum primary control height and 8 px spacing between choice buttons. Consistent page alignment and adaptive 8 px gutters on very narrow screens, 16 px on phones, 24 px on wider screens. Compact execution intentionally uses 4/8 px spacing; expanded uses more room. Optical and safe-area offsets remain independent. Existing engine, data, colors, motion and profile keys unchanged.

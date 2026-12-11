@@ -19,8 +19,8 @@ const server=createServer(async(req,res)=>{
  const relative=u.pathname.slice(betaPath.length)||'index.html';
  if(!/^[a-zA-Z0-9_.-]+$/.test(relative)){res.statusCode=404;return res.end();}
  let data=await readFile(path.join(root,relative));
- if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.1-beta1.1-pwa1','6.1-beta1.1-pwa2-test'));
- if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.1 BETA 1.1</div>','6.1 BETA 1.1 UPDATE TEST</div>'));
+ if(revision===2&&relative==='sw.js')data=Buffer.from(data.toString().replace('6.2-beta1.0-pwa1','6.2-beta1.0-pwa2-test'));
+ if(revision===2&&relative==='index.html')data=Buffer.from(data.toString().replace('6.2 BETA 1.0</div>','6.2 BETA 1.0 UPDATE TEST</div>'));
  res.setHeader('content-type',mime[path.extname(relative)]||'application/octet-stream');res.setHeader('cache-control','no-store');res.end(data);
  }catch{res.statusCode=404;res.end();}
 });
@@ -34,7 +34,7 @@ try{
  await page.goto(prod);const prodCache='cx-warmup:'+prod+':5.01-pwa1';
  await page.evaluate(async({oldKey,profileRaw,prodCache})=>{localStorage.setItem(oldKey,profileRaw);const c=await caches.open(prodCache);await c.put(location.href,new Response('production sentinel'));},{oldKey,profileRaw,prodCache});
  await page.goto(beta);await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
- assert.equal(await page.locator('.version').innerText(),'6.1 BETA 1.1');
+ assert.equal(await page.locator('.version').innerText(),'6.2 BETA 1.0');
  assert.equal(await page.evaluate('P.ftp'),'');
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),null);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
@@ -45,8 +45,8 @@ try{
 
  await page.locator('nav [data-act=more]').click();
  await page.locator('[data-act=whatsnew]').click();
- assert.equal(await page.locator('.release-card').count(),13);
- assert.match(await page.locator('.release-card').first().innerText(),/6\.1 Beta 1\.1/);
+ assert.equal(await page.locator('.release-card').count(),14);
+ assert.match(await page.locator('.release-card').first().innerText(),/6\.2 Beta 1\.0/);
  assert.match(await page.locator('.release-card').last().innerText(),/6\.0 Beta 1/);
  await page.locator('main [data-act=more]').click();
  assert.equal(await page.locator('.rpe-reference tbody tr').count(),10);
@@ -313,13 +313,39 @@ try{
  await page.setViewportSize({width:390,height:844});
  console.log('PASS premium colour roles, contrast, print, RPE and mobile widths');
 
- const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.1-beta1.1-pwa1'));
+
+ // Precision Layout: computed spacing, touch targets, responsive layout and unchanged content.
+ const verifyLayout=async()=>{
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--space-24').trim()),'24px');
+  for(const width of [320,360,390,430,768]){
+   await page.setViewportSize({width,height:844});
+   for(const tab of ['home','profile','race','more']){
+    await page.locator('nav [data-act='+tab+']').click();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Layout '+tab+' at '+width);
+    assert.ok(await page.evaluate(()=>[...document.querySelectorAll('main .btn,main .chip,main .field select,main .field input:not([type=hidden]),main .prep-route,main .option')].filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=47.5)),'Touch targets '+tab+' at '+width);
+   }
+   await page.locator('nav [data-act=race]').click();
+   assert.equal(await page.locator('.chips').first().evaluate(e=>getComputedStyle(e).gap),'8px');
+   assert.equal(await page.locator('.stepbody').first().evaluate(e=>getComputedStyle(e).paddingTop),width<=360?'8px':'16px');
+  }
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(beta+'?wu=WU40');
+  assert.equal(await page.locator('.ride-step').count(),await page.evaluate('LIBRARY.find(p=>p.id==="WU40").blocks.length'));
+  assert.equal(await page.locator('.ride-steps').evaluate(e=>getComputedStyle(e).gap),'8px');
+  assert.equal(await page.locator('.ride-step').first().evaluate(e=>getComputedStyle(e).paddingTop),'16px');
+  const metrics=await page.evaluate(()=>{let list=document.querySelector('.ride-steps'),parent=list.parentElement;let full=list.getBoundingClientRect().height;parent.classList.add('execution-compact');let compact=list.getBoundingClientRect().height;parent.classList.remove('execution-compact');return {full,compact};});
+  assert.ok(metrics.compact<metrics.full,'Compact execution spacing reduces height');
+ };
+ await verifyLayout();
+ console.log('PASS precision spacing, 48px controls, mobile layouts and compact execution density');
+
+ const prefix='cx-warmup:'+beta+':';assert.ok(await page.evaluate(async name=>(await caches.keys()).includes(name),prefix+'6.2-beta1.0-pwa1'));
  revision=2;await page.evaluate(async()=>{let r=await navigator.serviceWorker.getRegistration();await r.update();});
- await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.1-beta1.1-pwa2-test')&&!k.includes(prefix+'6.1-beta1.1-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
+ await page.waitForFunction(async({prefix,prodCache})=>{let k=await caches.keys();return k.includes(prefix+'6.2-beta1.0-pwa2-test')&&!k.includes(prefix+'6.2-beta1.0-pwa1')&&k.includes(prodCache);},{prefix,prodCache});
  await page.reload();assert.match(await page.locator('.version').innerText(),/UPDATE TEST/);assert.equal(await page.evaluate(k=>localStorage.getItem(k),key),saved);
  assert.equal(await page.evaluate(k=>localStorage.getItem(k),oldKey),profileRaw);
  console.log('PASS real service worker update, beta profile retained, production cache and profile retained');
- await ctx.setOffline(true);await page.goto(beta);await page.locator('nav [data-act=more]').click();await page.locator('[data-act=whatsnew]').click();assert.equal(await page.locator('.release-card').count(),13);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
+ await ctx.setOffline(true);await page.goto(beta);await page.locator('nav [data-act=more]').click();await page.locator('[data-act=whatsnew]').click();assert.equal(await page.locator('.release-card').count(),14);await page.goto(beta+'?wu=WU40');assert.equal(await page.evaluate('libraryId'),'WU40');assert.equal(await page.evaluate('P.ftp'),'275');
  for(const n of ['Coach_Andre_Home_Armen_Over_Elkaar.png','Coach_Andre_Coachtip_Open_Hand.png','Coach_Andre_Feedback_Duim_Omhoog.png','am-wu-192.png','am-wu-512.png','am-wu-maskable-512.png','am-wu-apple-touch.png','rider-profiles.jpg'])assert.ok(await page.evaluate(async n=>{let r=await fetch(n);return r.ok&&(await r.blob()).size>0;},n),n);
  await page.locator('nav [data-act=home]').click();await page.waitForFunction(()=>document.querySelector('.andre-home-avatar')?.naturalWidth>0);
  assert.deepEqual(errors,[]);

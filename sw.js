@@ -1,6 +1,6 @@
-// Warm-up Coach 6.1 Beta 1.1 – beta cache, same update mechanism as 5.01
+// Warm-up Coach 6.2 Beta 1.0 – beta cache, same update mechanism as 5.01
 const PREFIX = 'cx-warmup:' + self.registration.scope + ':';
-const CACHE = PREFIX + '6.1-beta1.1-pwa1';
+const CACHE = PREFIX + '6.2-beta1.0-pwa1';
 const BASE = new URL('./', self.location.href);
 const url = name => new URL(name, BASE).href;
 const INDEX = url('index.html');
