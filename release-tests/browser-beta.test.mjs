@@ -321,7 +321,7 @@ try{
    await page.setViewportSize({width,height:844});
    for(const tab of ['home','profile','race','more']){
     await page.locator('nav [data-act='+tab+']').click();
-    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Layout '+tab+' at '+width);
+    const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,offenders:[...document.querySelectorAll('body *')].filter(e=>{let r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1}).slice(0,12).map(e=>[e.tagName,e.className?.baseVal??e.className,e.getBoundingClientRect().right])}));assert.ok(overflow.scroll<=width+1,'Layout '+tab+' at '+width+' '+JSON.stringify(overflow));
     assert.ok(await page.evaluate(()=>[...document.querySelectorAll('main .btn,main .chip,main .field select,main .field input:not([type=hidden]),main .prep-route,main .option')].filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=47.5)),'Touch targets '+tab+' at '+width);
    }
    await page.locator('nav [data-act=race]').click();

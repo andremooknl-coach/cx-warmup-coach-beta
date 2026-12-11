@@ -1029,7 +1029,7 @@ function premiumAfter(main,prev){
  }
  if(!prev.page)return;
  if(changed){
-  const next=premiumTabs.indexOf(premiumTab(page)),old=premiumTabs.indexOf(premiumTab(prev.page)),dx=next===old?0:next>old?10:-10;
+  const next=premiumTabs.indexOf(premiumTab(page)),old=premiumTabs.indexOf(premiumTab(prev.page)),dx=next===old?0:(next>old?1:-1)*Math.min(10,Math.max(0,parseFloat(getComputedStyle(main).paddingInlineStart)-2));
   const first=main.querySelector(':scope > h1,:scope > .hero,:scope > .eyebrow');
   premiumMotion(first,[{transform:'translateX('+dx+'px)',opacity:.94},{transform:'none',opacity:1}],180);
   const marker=$('nav').querySelector('button.active .nav-marker');
